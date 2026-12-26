@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>まいにち健康ノート</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --primary: #2e7d5b;
+      --primary-light: #e6f2ec;
+      --accent: #d96b43;
+      --line-green: #06c755;
+      --text: #222222;
+      --border: #cfd8d3;
+      --sat: #1a5fb4;
+      --sun: #c01c28;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* 花火キャンバス＆お祝いバナー（背景は黒くせずぼかしのみ） */
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+      display: none;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    #milestoneToast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(255, 255, 255, 0.96);
+      border: 4px solid #ffb703;
+      border-radius: 20px;
+      padding: 20px 24px;
+      text-align: center;
+      z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      max-width: 88%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #milestoneToast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #milestoneToast .m-title {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #d96b43;
+      margin-bottom: 6px;
+    }
+    #milestoneToast .m-sub {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #222;
+    }
+
+    /* 日付バナー */
+    .date-banner {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      border: 2px solid var(--border);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    .date-banner .holiday-name {
+      display: block;
+      font-size: 0.95rem;
+      margin-top: 2px;
+      color: var(--sun);
+    }
+    .is-sat { color: var(--sat); border-color: #b7d2f2; background: #f4f9ff; }
+    .is-sun { color: var(--sun); border-color: #f2b7bd; background: #fff5f6; }
+
+    /* 通院モード選択カード（初回のみ表示） */
+    .mode-card {
+      background: #f0f7f4;
+      border: 2px solid #9cc7b2;
+      border-radius: 16px;
+      padding: 16px 14px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .mode-card .section-title {
+      color: #1f5c42;
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+    .mode-desc {
+      font-size: 0.9rem;
+      color: #444;
+      margin: 0 0 12px 0;
+    }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mode-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 8px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    .mode-btn span.emo { font-size: 1.7rem; }
+    .mode-btn.yes { border-color: #d4b477; background: #fffdf5; color: #6b4a10; }
+    .mode-btn.no { border-color: #9cc7b2; background: #ffffff; color: #2e7d5b; }
+    .mode-btn:active { transform: translateY(1px); }
+
+    /* キャラクターステージ */
+    .pet-stage {
+      background: linear-gradient(180deg, #e8f5ee 0%, #ffffff 100%);
+      border: 2px solid var(--primary-light);
+      border-radius: 18px;
+      padding: 16px 12px 12px;
+      text-align: center;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+    .pet-stage.mood-good { background: linear-gradient(180deg, #fff8d6 0%, #e8f8ee 100%); border-color: #b7e4c7; }
+    .pet-stage.mood-ok { background: linear-gradient(180deg, #e8f3fa 0%, #ffffff 100%); border-color: #c5dff0; }
+    .pet-stage.mood-tired { background: linear-gradient(180deg, #fff0e6 0%, #ffffff 100%); border-color: #f0ccb8; }
+
+    .pet-speech {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #222;
+      display: inline-block;
+      margin-bottom: 10px;
+      max-width: 95%;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .pet-visual {
+      height: 118px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+    .pet-svg { width: 110px; height: 110px; }
+    .pet-name {
+      font-size: 0.95rem;
+      color: #555;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    /* たまごっち風アニメーション */
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+    @keyframes hatchShake {
+      0% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-8px) rotate(-12deg); }
+      40% { transform: translateX(8px) rotate(12deg); }
+      60% { transform: translateX(-6px) rotate(-8deg); }
+      80% { transform: translateX(6px) rotate(8deg); }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+    @keyframes bounceIdle {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-7px) scale(0.97, 1.03); }
+    }
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      30% { transform: translateY(-15px) scale(0.93, 1.09); }
+      60% { transform: translateY(0) scale(1.07, 0.93); }
+    }
+    @keyframes breatheSlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    @keyframes restSoft {
+      0%, 100% { transform: translateY(3px) rotate(-2deg); }
+      50% { transform: translateY(5px) rotate(2deg); }
+    }
+    .anim-egg { animation: wobble 1.6s ease-in-out infinite; }
+    .anim-hatching { animation: hatchShake 0.8s ease-in-out forwards; }
+    .anim-normal { animation: bounceIdle 2.1s ease-in-out infinite; }
+    .anim-happy { animation: happyJump 1.15s ease-in-out infinite; }
+    .anim-breathe { animation: breatheSlow 3.6s ease-in-out infinite; }
+    .anim-rest { animation: restSoft 3s ease-in-out infinite; }
+
+    /* カード共通 */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin: 0 0 8px 0;
+    }
+    .cond-note {
+      font-size: 0.85rem;
+      color: #666;
+      margin: 0 0 8px 0;
+      min-height: 1.2em;
+    }
+    .cond-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .cond-btn {
+      background: #f9fbfa;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 4px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .cond-btn span.emo { font-size: 1.8rem; }
+
+    /* 服薬チェック */
+    .med-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .med-btn {
+      padding: 12px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .med-btn.done {
+      background: #e3f5ea;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* 受診日メモ（ホーム表示） */
+    .visit-card {
+      background: #fffdf5;
+      border: 2px solid #e6cfa3;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .visit-info { flex: 1; min-width: 0; }
+    .visit-label { font-size: 0.85rem; font-weight: bold; color: #8c6218; }
+    .visit-main {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #222;
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .visit-sub { font-size: 0.9rem; color: #d96b43; font-weight: bold; margin-top: 2px; }
+    .visit-edit-btn {
+      background: #fff;
+      border: 2px solid #d4b477;
+      color: #6b4a10;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* メニューボタン */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .nav-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 10px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .nav-btn.bp { border-color: #d96b43; background: #fff8f5; }
+    .nav-btn.emg { border-color: #3a7ca5; background: #f2f8fc; }
+    .nav-btn span.ico { font-size: 2rem; }
+
+    /* LINE報告ボタン */
+    .line-btn {
+      width: 100%;
+      background: var(--line-green);
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 12px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 3px 6px rgba(6, 199, 85, 0.25);
+    }
+    .line-btn:active { opacity: 0.9; transform: translateY(1px); }
+
+    .back-btn {
+      padding: 10px 16px;
+      background: #e0e5e2;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    /* 血圧テンキー */
+    .slot-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .slot-toggle button {
+      flex: 1;
+      padding: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .slot-toggle button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .bp-boxes {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .bp-box {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      background: #f9f9f9;
+      cursor: pointer;
+    }
+    .bp-box.focused {
+      border-color: var(--accent);
+      background: #fff5ef;
+      box-shadow: 0 0 0 2px rgba(217,107,67,0.2);
+    }
+    .bp-box .lbl { font-size: 0.9rem; font-weight: bold; color: #555; }
+    .bp-box .val {
+      font-size: 1.65rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      min-height: 2.2rem;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: #555;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .key {
+      padding: 14px 0;
+      font-size: 1.5rem;
+      font-weight: bold;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .key:active { background: #e8ecea; }
+    .key.del { background: #f2f2f2; font-size: 1.1rem; }
+    .key.ok { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 1.1rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 3px;
+      text-align: center;
+    }
+    th { background: var(--primary-light); }
+    td.date-cell { white-space: nowrap; }
+    td.date-sat { color: var(--sat); font-weight: bold; background: #f4f9ff; }
+    td.date-sun { color: var(--sun); font-weight: bold; background: #fff5f6; }
+    .avg-box {
+      background: var(--primary-light);
+      padding: 8px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    /* 入力フォーム共通 */
+    select, input[type="text"], input[type="date"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 12px;
+      font-size: 1.05rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 48px;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #444;
+      margin-bottom: 4px;
+    }
+    .btn-save {
+      width: 100%;
+      padding: 13px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn-clear {
+      width: 100%;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      background: #f0f0f0;
+      color: #555;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    /* 緊急連絡先 */
+    .emg-card {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .emg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+    .phone-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .phone-row input {
+      flex: 1;
+      text-align: center;
+      padding: 10px 4px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .phone-row span.hyph { font-weight: bold; font-size: 1.2rem; }
+    .call-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #2e7d5b;
+      color: #fff;
+      text-decoration: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+    .save-mini {
+      width: 100%;
+      padding: 10px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      background: #3a7ca5;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 24px;
+    }
+    .footer-btns {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .mode-switch-btn {
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      color: #2e7d5b;
+      background: #e6f2ec;
+      border: 1px solid #9cc7b2;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .reset-btn {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: #666;
+      background: #eaeaea;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .reset-btn:active { background: #dcdcdc; }
+  </style>
+</head>
+<body>
+
+<canvas id="fireworksCanvas"></canvas>
+<div id="milestoneToast">
+  <div class="m-title" id="milestoneTitle"></div>
+  <div class="m-sub" id="milestoneSub"></div>
+</div>
+
+<div class="container">
+  <!-- 日付・曜日・祝日 -->
+  <div id="dateBanner" class="date-banner"></div>
+
+  <!-- ホーム画面 -->
+  <div id="homeScreen" class="screen active">
+    <!-- 通院あり・なしの選択カード（初回のみ表示・あとから変更可） -->
+    <div id="modeCard" class="mode-card" style="display:none;">
+      <div class="section-title">びょういんに かよっていますか？</div>
+      <p class="mode-desc">あなたに合った画面に切りかえます（あとから変えられます）</p>
+      <div class="mode-grid">
+        <button class="mode-btn yes" onclick="setVisitMode('yes')">
+          <span class="emo">🏥</span>
+          通っている
+        </button>
+        <button class="mode-btn no" onclick="setVisitMode('no')">
+          <span class="emo">😊</span>
+          通っていない
+        </button>
+      </div>
+    </div>
+
+    <div id="petStage" class="pet-stage">
+      <div id="petSpeech" class="pet-speech">今日の体調を教えてね！</div>
+      <div id="petVisual" class="pet-visual"></div>
+      <div id="petName" class="pet-name">たまご</div>
+    </div>
+
+    <!-- 今日の体調（選択したら枠ごと消える） -->
+    <div id="condCard" class="card">
+      <div class="section-title">きょうの たいちょう</div>
+      <p class="cond-note">※ 1日1回だけ選べます</p>
+      <div class="cond-grid">
+        <button class="cond-btn" id="cond-good" onclick="setCondition('good')">
+          <span class="emo">😊</span>元気
+        </button>
+        <button class="cond-btn" id="cond-ok" onclick="setCondition('ok')">
+          <span class="emo">😐</span>ふつう
+        </button>
+        <button class="cond-btn" id="cond-tired" onclick="setCondition('tired')">
+          <span class="emo">😣</span>だるい
+        </button>
+      </div>
+    </div>
+
+    <!-- おくすりチェック（通っている人だけ表示） -->
+    <div id="medCard" class="card" style="display:none;">
+      <div class="section-title">おくすりチェック</div>
+      <div class="med-grid">
+        <button class="med-btn" id="med-morning" onclick="toggleMed('morning')">あさ：未</button>
+        <button class="med-btn" id="med-night" onclick="toggleMed('night')">よる：未</button>
+      </div>
+    </div>
+
+    <!-- つぎの受診日メモ（通っている人だけ表示） -->
+    <div id="visitCard" class="visit-card" onclick="openScreen('visitScreen')" style="display:none;">
+      <div class="visit-info">
+        <div class="visit-label">🏥 つぎの びょういん</div>
+        <div class="visit-main" id="homeVisitMain">まだ とうろくされていません</div>
+        <div class="visit-sub" id="homeVisitSub"></div>
+      </div>
+      <button class="visit-edit-btn" type="button">変更</button>
+    </div>
+
+    <div class="menu-grid">
+      <button class="nav-btn bp" onclick="openScreen('bpScreen')">
+        <span class="ico">❤️</span>
+        血圧・脈拍
+      </button>
+      <button class="nav-btn emg" onclick="openScreen('emgScreen')">
+        <span class="ico">📞</span>
+        緊急連絡先
+      </button>
+    </div>
+
+    <button class="line-btn" onclick="shareToLine()">
+      <span>💬</span>
+      <span>きょうの記録をLINEで報告する</span>
+    </button>
+  </div>
+
+  <!-- 受診日メモ設定画面 -->
+  <div id="visitScreen" class="screen">
+    <button class="back-btn" onclick="openScreen('homeScreen')">← もどる</button>
+    <div class="card">
+      <div class="section-title">🏥 つぎの受診日を入れる</div>
+
+      <label class="form-label" for="visitDate">受診する日</label>
+      <input type="date" id="visitDate">
+
+      <label class="form-label" for="hospitalSelect">病院をえらぶ</label>
+      <select id="hospitalSelect" onchange="onHospitalSelectChange()"></select>
+
+      <div id="newHospitalBox">
+        <label class="form-label" for="newHospitalName">あたらしい病院の名前</label>
+        <input type="text" id="newHospitalName" placeholder="例：〇〇内科、△△整形外科">
+      </div>
+
+      <button class="btn-save" onclick="saveVisit()">この受診日を保存する</button>
+      <button class="btn-clear" onclick="clearVisit()">受診日の表示を消す</button>
+      <div id="visitMsg" style="text-align:center; font-weight:bold; color:#2e7d5b; margin-top:10px; min-height:1.3em;"></div>
+    </div>
+  </div>
+
+  <!-- 血圧・脈拍画面 -->
+  <div id="bpScreen" class="screen">
+    <button class="back-btn" onclick="openScreen('homeScreen')">← もどる</button>
+    <div class="card">
+      <div class="section-title">血圧・脈拍を入れる</div>
+      <div class="slot-toggle">
+        <button id="slot-morning" class="active" onclick="setBpSlot('morning')">あさ</button>
+        <button id="slot-night" onclick="setBpSlot('night')">よる</button>
+      </div>
+      <div class="bp-boxes">
+        <div class="bp-box focused" id="box-high" onclick="focusField('high')">
+          <div class="lbl">上（最高）</div>
+          <div class="val" id="val-high">___</div>
+        </div>
+        <div class="bp-box" id="box-low" onclick="focusField('low')">
+          <div class="lbl">下（最低）</div>
+          <div class="val" id="val-low">___</div>
+        </div>
+        <div class="bp-box" id="box-pulse" onclick="focusField('pulse')">
+          <div class="lbl">脈拍</div>
+          <div class="val" id="val-pulse">___</div>
+        </div>
+      </div>
+      <div class="hint">※ 2ケタの時ははじめに「0」をつけてください（例：076）</div>
+
+      <div class="keypad">
+        <button class="key" onclick="pressKey('1')">1</button>
+        <button class="key" onclick="pressKey('2')">2</button>
+        <button class="key" onclick="pressKey('3')">3</button>
+        <button class="key" onclick="pressKey('4')">4</button>
+        <button class="key" onclick="pressKey('5')">5</button>
+        <button class="key" onclick="pressKey('6')">6</button>
+        <button class="key" onclick="pressKey('7')">7</button>
+        <button class="key" onclick="pressKey('8')">8</button>
+        <button class="key" onclick="pressKey('9')">9</button>
+        <button class="key del" onclick="backspace()">← 消す</button>
+        <button class="key" onclick="pressKey('0')">0</button>
+        <button class="key ok" onclick="saveBP()">きろく</button>
+      </div>
+      <div id="bpMsg" style="text-align:center; font-weight:bold; color:#2e7d5b; margin-top:8px; min-height:1.3em;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">直近7日間のきろく</div>
+      <div class="avg-box" id="bpAvg">まだ記録がありません</div>
+      <table>
+        <thead>
+          <tr>
+            <th>日付</th>
+            <th>体調</th>
+            <th>あさ</th>
+            <th>よる</th>
+          </tr>
+        </thead>
+        <tbody id="bpTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 緊急連絡先画面 -->
+  <div id="emgScreen" class="screen">
+    <button class="back-btn" onclick="openScreen('homeScreen')">← もどる</button>
+    <div id="emgList"></div>
+  </div>
+
+  <footer>
+    記録はこのスマホの中だけに保存されます
+    <div class="footer-btns">
+      <button id="modeSwitchBtn" class="mode-switch-btn" onclick="toggleVisitMode()">🏥 通院はじめる</button>
+      <button class="reset-btn" onclick="resetAllData()">データを消して最初からやり直す</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  const KEYS = {
+    PET: 'hn_pet_v1',
+    LOG: 'hn_log_v1',
+    EMG: 'hn_emg_v1',
+    VISIT: 'hn_visit_v1',
+    HOSPITALS: 'hn_hospitals_v1',
+    MODE: 'hn_mode_v1'
+  };
+
+  // 日本の主な祝日（2026〜2027年・オフライン対応）
+  const HOLIDAYS = {
+    '2026-01-01': '元日', '2026-01-12': '成人の日', '2026-02-11': '建国記念の日',
+    '2026-02-23': '天皇誕生日', '2026-03-20': '春分の日', '2026-04-29': '昭和の日',
+    '2026-05-03': '憲法記念日', '2026-05-04': 'みどりの日', '2026-05-05': 'こどもの日',
+    '2026-05-06': '振替休日', '2026-07-20': '海の日', '2026-08-11': '山の日',
+    '2026-09-21': '敬老の日', '2026-09-22': '国民の休日', '2026-09-23': '秋分の日',
+    '2026-10-12': 'スポーツの日', '2026-11-03': '文化の日', '2026-11-23': '勤労感謝の日',
+    '2027-01-01': '元日', '2027-01-11': '成人の日', '2027-02-11': '建国記念の日',
+    '2027-02-23': '天皇誕生日', '2027-03-21': '春分の日', '2027-03-22': '振替休日',
+    '2027-04-29': '昭和の日', '2027-05-03': '憲法記念日', '2027-05-04': 'みどりの日',
+    '2027-05-05': 'こどもの日', '2027-07-19': '海の日', '2027-08-11': '山の日',
+    '2027-09-20': '敬老の日', '2027-09-23': '秋分の日', '2027-10-11': 'スポーツの日',
+    '2027-11-03': '文化の日', '2027-11-23': '勤労感謝の日'
+  };
+
+  // 体調ごとの飾りパーツ
+  function moodDeco(mood) {
+    if (mood === 'good') {
+      return `
+        <path d="M14 24 L17 17 L20 24 L27 27 L20 30 L17 37 L14 30 L7 27 Z" fill="#ffb703"/>
+        <path d="M84 18 L86 13 L88 18 L93 20 L88 22 L86 27 L84 22 L79 20 Z" fill="#fb8500"/>
+        <circle cx="18" cy="76" r="4" fill="#ffafcc"/>
+      `;
+    }
+    if (mood === 'tired') {
+      return `
+        <path d="M18 32 Q22 26 26 32 Q30 26 34 32 Q34 40 26 45 Q18 40 18 32 Z" fill="#ff8fab" opacity="0.85"/>
+        <text x="74" y="34" font-size="14" fill="#777">z</text>
+        <text x="83" y="25" font-size="11" fill="#999">z</text>
+      `;
+    }
+    return '';
+  }
+
+  // キャラクターSVG（合計5体・表情が mood: 'good' | 'ok' | 'tired' で変化）
+  const PETS = {
+    kame: {
+      name: 'のんびりカメさん',
+      getSvg: (mood) => {
+        const eye = mood === 'good'
+          ? `<path d="M77 46 Q82 40 86 46" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M77 46 Q82 50 86 46" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : `<circle cx="82" cy="45" r="2.8" fill="#222"/>`;
+        const mouth = mood === 'good'
+          ? `<path d="M75 52 Q81 59 87 52" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M77 55 Q81 52 85 55" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`
+          : `<path d="M77 52 Q81 55 85 52" fill="none" stroke="#222" stroke-width="2.8" stroke-linecap="round"/>`;
+        const blush = mood === 'good'
+          ? `<circle cx="72" cy="52" r="4" fill="#ff8fab" opacity="0.85"/>`
+          : `<circle cx="72" cy="52" r="3" fill="#ffccd5" opacity="0.7"/>`;
+        return `<svg class="pet-svg" viewBox="0 0 100 100">
+          ${moodDeco(mood)}
+          <ellipse cx="48" cy="62" rx="28" ry="20" fill="#4f9d69" stroke="#222" stroke-width="4"/>
+          <circle cx="78" cy="48" r="14" fill="#8fd19e" stroke="#222" stroke-width="4"/>
+          ${eye}${mouth}${blush}
+          <ellipse cx="30" cy="79" rx="8" ry="6" fill="#8fd19e" stroke="#222" stroke-width="3"/>
+          <ellipse cx="62" cy="79" rx="8" ry="6" fill="#8fd19e" stroke="#222" stroke-width="3"/>
+        </svg>`;
+      }
+    },
+    tori: {
+      name: 'ぽかぽかトリさん',
+      getSvg: (mood) => {
+        const eye = mood === 'good'
+          ? `<path d="M55 47 Q60 40 65 47" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M55 46 Q60 51 65 46" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : `<circle cx="60" cy="46" r="3.5" fill="#222"/>`;
+        const blush = mood === 'good'
+          ? `<circle cx="48" cy="57" r="5" fill="#ff8fab" opacity="0.9"/>`
+          : `<circle cx="50" cy="56" r="4" fill="#ffb3c1" opacity="0.7"/>`;
+        return `<svg class="pet-svg" viewBox="0 0 100 100">
+          ${moodDeco(mood)}
+          <circle cx="48" cy="55" r="27" fill="#ffd166" stroke="#222" stroke-width="4"/>
+          <polygon points="73,49 90,55 73,61" fill="#f77f00" stroke="#222" stroke-width="3"/>
+          ${eye}${blush}
+          <path d="M35 80 L35 90 M58 80 L58 90" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+      }
+    },
+    kumo: {
+      name: 'ふわふわクモちゃん',
+      getSvg: (mood) => {
+        const eyes = mood === 'good'
+          ? `<path d="M35 50 Q40 43 45 50" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+             <path d="M55 50 Q60 43 65 50" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M35 49 Q40 53 45 49" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+             <path d="M55 49 Q60 53 65 49" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : `<circle cx="40" cy="50" r="3.2" fill="#222"/>
+             <circle cx="60" cy="50" r="3.2" fill="#222"/>`;
+        const mouth = mood === 'good'
+          ? `<path d="M43 56 Q50 66 57 56" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M45 61 Q50 58 55 61" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`
+          : `<path d="M44 58 Q50 62 56 58" fill="none" stroke="#222" stroke-width="2.8" stroke-linecap="round"/>`;
+        const blush = mood === 'good'
+          ? `<circle cx="30" cy="56" r="5" fill="#ff8fab" opacity="0.9"/>
+             <circle cx="70" cy="56" r="5" fill="#ff8fab" opacity="0.9"/>`
+          : `<circle cx="32" cy="56" r="4" fill="#ffb3c1" opacity="0.7"/>
+             <circle cx="68" cy="56" r="4" fill="#ffb3c1" opacity="0.7"/>`;
+        return `<svg class="pet-svg" viewBox="0 0 100 100">
+          ${moodDeco(mood)}
+          <path d="M26 68 Q14 68 14 55 Q14 42 28 40 Q32 24 50 24 Q68 24 72 40 Q86 42 86 55 Q86 68 74 68 Z" fill="#ffffff" stroke="#222" stroke-width="4"/>
+          ${eyes}${mouth}${blush}
+        </svg>`;
+      }
+    },
+    penguin: {
+      name: 'るんるんペンギンさん',
+      getSvg: (mood) => {
+        const eyes = mood === 'good'
+          ? `<path d="M39 33 Q43 27 47 33" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+             <path d="M53 33 Q57 27 61 33" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M39 32 Q43 36 47 32" fill="none" stroke="#222" stroke-width="2.8" stroke-linecap="round"/>
+             <path d="M53 32 Q57 36 61 32" fill="none" stroke="#222" stroke-width="2.8" stroke-linecap="round"/>`
+          : `<circle cx="43" cy="32" r="2.8" fill="#222"/>
+             <circle cx="57" cy="32" r="2.8" fill="#222"/>`;
+        const blush = mood === 'good'
+          ? `<circle cx="36" cy="39" r="3.8" fill="#ff8fab" opacity="0.9"/>
+             <circle cx="64" cy="39" r="3.8" fill="#ff8fab" opacity="0.9"/>`
+          : `<circle cx="37" cy="39" r="3" fill="#ffb3c1" opacity="0.7"/>
+             <circle cx="63" cy="39" r="3" fill="#ffb3c1" opacity="0.7"/>`;
+        return `<svg class="pet-svg" viewBox="0 0 100 100">
+          ${moodDeco(mood)}
+          <ellipse cx="26" cy="58" rx="6" ry="17" transform="rotate(16 26 58)" fill="#3b4d63" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="74" cy="58" rx="6" ry="17" transform="rotate(-16 74 58)" fill="#3b4d63" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="40" cy="90" rx="8" ry="4.5" fill="#f79d2d" stroke="#222" stroke-width="3"/>
+          <ellipse cx="60" cy="90" rx="8" ry="4.5" fill="#f79d2d" stroke="#222" stroke-width="3"/>
+          <ellipse cx="50" cy="52" rx="22" ry="38" fill="#3b4d63" stroke="#222" stroke-width="4"/>
+          <ellipse cx="50" cy="58" rx="15" ry="28" fill="#ffffff"/>
+          <ellipse cx="50" cy="34" rx="15" ry="14" fill="#ffffff"/>
+          <polygon points="45,38 55,38 50,45" fill="#f79d2d" stroke="#222" stroke-width="2.5"/>
+          ${eyes}${blush}
+        </svg>`;
+      }
+    },
+    usagi: {
+      name: 'ぴょんぴょんうさぎさん',
+      getSvg: (mood) => {
+        const eyes = mood === 'good'
+          ? `<path d="M36 55 Q41 48 46 55" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+             <path d="M54 55 Q59 48 64 55" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M36 54 Q41 58 46 54" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+             <path d="M54 54 Q59 58 64 54" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : `<circle cx="41" cy="54" r="3.2" fill="#222"/>
+             <circle cx="59" cy="54" r="3.2" fill="#222"/>`;
+        const mouth = mood === 'good'
+          ? `<path d="M43 63 Q50 71 57 63" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+          : mood === 'tired'
+          ? `<path d="M45 67 Q50 64 55 67" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`
+          : `<path d="M44 64 Q47 68 50 64 Q53 68 56 64" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`;
+        const blush = mood === 'good'
+          ? `<circle cx="31" cy="61" r="5" fill="#ff8fab" opacity="0.9"/>
+             <circle cx="69" cy="61" r="5" fill="#ff8fab" opacity="0.9"/>`
+          : `<circle cx="33" cy="61" r="4" fill="#ffb3c1" opacity="0.7"/>
+             <circle cx="67" cy="61" r="4" fill="#ffb3c1" opacity="0.7"/>`;
+        return `<svg class="pet-svg" viewBox="0 0 100 100">
+          ${moodDeco(mood)}
+          <ellipse cx="38" cy="24" rx="8" ry="18" transform="rotate(-10 38 24)" fill="#ffffff" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="38" cy="25" rx="4" ry="12" transform="rotate(-10 38 25)" fill="#ffb3c1"/>
+          <ellipse cx="62" cy="24" rx="8" ry="18" transform="rotate(10 62 24)" fill="#ffffff" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="62" cy="25" rx="4" ry="12" transform="rotate(10 62 25)" fill="#ffb3c1"/>
+          <ellipse cx="50" cy="60" rx="28" ry="25" fill="#ffffff" stroke="#222" stroke-width="4"/>
+          <polygon points="47,58 53,58 50,62" fill="#ff8fab"/>
+          ${eyes}${mouth}${blush}
+        </svg>`;
+      }
+    }
+  };
+
+  const EGG_SVG = `<svg class="pet-svg" viewBox="0 0 100 100">
+    <path d="M50 14 C72 14 82 42 82 62 C82 80 68 90 50 90 C32 90 18 80 18 62 C18 42 28 14 50 14 Z" fill="#fffaf0" stroke="#222" stroke-width="4"/>
+    <circle cx="40" cy="45" r="7" fill="#ffd166"/>
+    <circle cx="62" cy="64" r="9" fill="#8fd19e"/>
+  </svg>`;
+
+  const EMG_TYPES = [
+    '夫・妻', '長男', '長女', '家族・親族',
+    'かかりつけ医（病院）', 'ケアマネ', '地域包括支援センター', 'その他'
+  ];
+
+  // 連続達成マイルストーン
+  const MILESTONES = {
+    7:   { title: '🎉 7日れんぞく達成！', sub: '1週間つづけられましたね！すばらしい！' },
+    30:  { title: '🎊 1ヶ月れんぞく達成！', sub: '毎日こつこつ30日！自分の体を大事にできていますね' },
+    90:  { title: '✨ 3ヶ月れんぞく達成！', sub: '90日つづいたのは大きな力です！えらい！' },
+    180: { title: '🌟 半年れんぞく達成！', sub: '180日の積み重ね！とっても素敵です！' },
+    365: { title: '🎆 1年れんぞく達成！', sub: '365日ほんとうにおめでとうございます！' }
+  };
+
+  let bpSlot = new Date().getHours() < 15 ? 'morning' : 'night';
+  let bpField = 'high';
+  let bpInput = { high: '', low: '', pulse: '' };
+
+  function load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+  }
+  function save(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+  function dateKey(offset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  // 今日まで何日連続で体調ボタンが押されているか計算
+  function getCondStreak(logs) {
+    let streak = 0;
+    for (let i = 0; i < 400; i++) {
+      const k = dateKey(-i);
+      if (logs[k] && logs[k].cond) streak++;
+      else break;
+    }
+    return streak;
+  }
+
+  // 画面全体に大小さまざまな花火を打ち上げる（背景はぼかしのみ・デフォルト10発、誕生時は5発）
+  function launchFireworks(titleText, subText, burstCount = 10) {
+    const canvas = document.getElementById('fireworksCanvas');
+    const ctx = canvas.getContext('2d');
+    const toast = document.getElementById('milestoneToast');
+    document.getElementById('milestoneTitle').textContent = titleText;
+    document.getElementById('milestoneSub').textContent = subText;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    canvas.style.display = 'block';
+    toast.classList.add('show');
+
+    const colors = ['#e63946', '#f4a261', '#2a9d8f', '#1d3557', '#ff6b35', '#e056fd', '#ffb703', '#0096c7'];
+    const particles = [];
+
+    function createBurst(x, y, sizeScale) {
+      const baseColor = colors[Math.floor(Math.random() * colors.length)];
+      const secondColor = colors[Math.floor(Math.random() * colors.length)];
+      const count = Math.round((28 + Math.random() * 22) * sizeScale);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+        const speed = (1.6 + Math.random() * 3.8) * sizeScale;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.012,
+          radius: (2.2 + Math.random() * 2.5) * Math.max(0.8, sizeScale * 0.88),
+          color: (i % 2 === 0) ? baseColor : secondColor
+        });
+      }
+    }
+
+    const scales = [1.3, 0.75, 1.15, 0.85, 1.4, 0.7, 1.1, 0.9, 1.25, 0.8];
+    for (let b = 0; b < burstCount; b++) {
+      setTimeout(() => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const x = w * (0.14 + Math.random() * 0.72);
+        const y = h * (0.14 + Math.random() * 0.48);
+        createBurst(x, y, scales[b % scales.length]);
+      }, b * 320);
+    }
+
+    let startTime = performance.now();
+    const durationMs = burstCount <= 5 ? 3600 : 5600;
+    const toastMs = burstCount <= 5 ? 3000 : 4800;
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (elapsed < durationMs || particles.length > 0) {
+        requestAnimationFrame(animate);
+      } else {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        canvas.style.display = 'none';
+        toast.classList.remove('show');
+      }
+    }
+
+    requestAnimationFrame(animate);
+
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, toastMs);
+  }
+
+  function renderDateBanner() {
+    const now = new Date();
+    const key = dateKey(0);
+    const day = now.getDay();
+    const weekNames = ['日','月','火','水','木','金','土'];
+    const holiday = HOLIDAYS[key];
+    const banner = document.getElementById('dateBanner');
+    banner.className = 'date-banner';
+    if (day === 0 || holiday) banner.classList.add('is-sun');
+    else if (day === 6) banner.classList.add('is-sat');
+
+    banner.innerHTML = `${now.getFullYear()}年 ${now.getMonth()+1}月 ${now.getDate()}日（${weekNames[day]}）` +
+      (holiday ? `<span class="holiday-name">【${holiday}】</span>` : '');
+  }
+
+  function openScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'homeScreen') renderHome();
+    if (id === 'visitScreen') renderVisitScreen();
+    if (id === 'bpScreen') { setBpSlot(bpSlot); renderBpTable(); }
+    if (id === 'emgScreen') renderEmg();
+    window.scrollTo(0, 0);
+  }
+
+  // 通院あり・なしモードの保存・切り替え
+  function setVisitMode(mode) {
+    save(KEYS.MODE, mode);
+    renderHome();
+  }
+
+  function toggleVisitMode() {
+    const mode = load(KEYS.MODE, null);
+    const next = (mode === 'yes') ? 'no' : 'yes';
+    save(KEYS.MODE, next);
+    openScreen('homeScreen');
+    window.scrollTo(0, 0);
+  }
+
+  function renderHome() {
+    const pet = load(KEYS.PET, null);
+    const logs = load(KEYS.LOG, {});
+    const today = logs[dateKey(0)] || {};
+    const mode = load(KEYS.MODE, null);
+
+    // 通院モード選択カード：未選択のときだけ表示
+    document.getElementById('modeCard').style.display = mode ? 'none' : 'block';
+
+    // フッターの切替ボタンの文言を現在の状態に合わせて変更
+    const switchBtn = document.getElementById('modeSwitchBtn');
+    if (switchBtn) {
+      switchBtn.textContent = (mode === 'yes') ? '😊 病院の予定をかくす' : '🏥 通院はじめる';
+    }
+
+    // おくすりチェック＆受診日メモ：「通っている（yes）」のときだけ表示
+    const medCard = document.getElementById('medCard');
+    const visitCard = document.getElementById('visitCard');
+    if (mode === 'yes') {
+      medCard.style.display = 'block';
+      visitCard.style.display = 'flex';
+      renderHomeVisit();
+    } else {
+      medCard.style.display = 'none';
+      visitCard.style.display = 'none';
+    }
+
+    // 今日の体調枠：選択済みなら枠ごと非表示
+    const condCard = document.getElementById('condCard');
+    condCard.style.display = today.cond ? 'none' : 'block';
+
+    // 服薬ボタン（一度チェックしたらその日は固定）
+    ['morning','night'].forEach(m => {
+      const btn = document.getElementById('med-' + m);
+      const done = Boolean(today.med && today.med[m]);
+      btn.classList.toggle('done', done);
+      btn.disabled = done;
+      btn.style.cursor = done ? 'default' : 'pointer';
+      btn.textContent = (m === 'morning' ? 'あさ：' : 'よる：') + (done ? '飲んだ！✓' : '未');
+    });
+
+    // キャラクター表示
+    const stage = document.getElementById('petStage');
+    const visual = document.getElementById('petVisual');
+    const speech = document.getElementById('petSpeech');
+    const nameEl = document.getElementById('petName');
+
+    stage.className = 'pet-stage';
+
+    if (!pet) {
+      visual.innerHTML = `<div class="anim-egg">${EGG_SVG}</div>`;
+      speech.textContent = 'きょうの体調をタップすると、たまごがうまれるよ！';
+      nameEl.textContent = 'ふしぎなたまご';
+      return;
+    }
+
+    const pInfo = PETS[pet.id];
+    nameEl.textContent = pInfo.name;
+
+    const mood = today.cond || 'ok';
+    stage.classList.add('mood-' + mood);
+
+    let animClass = 'anim-normal';
+    let msg = '今日もあなたのペースで、いい一日にしようね。';
+
+    if (today.cond === 'good') {
+      animClass = 'anim-happy';
+      msg = '今日もいい調子だね！自分えらい！';
+    } else if (today.cond === 'tired') {
+      animClass = 'anim-rest';
+      msg = '今日は無理しないで休もうね。教えてくれてありがとう。';
+    } else if (today.cond === 'ok') {
+      animClass = 'anim-normal';
+      msg = 'いつものペースで過ごせているね。安心だよ。';
+    }
+
+    const latestBp = today.bp ? (today.bp.night || today.bp.morning) : null;
+    if (latestBp && (latestBp.high >= 160 || latestBp.low >= 100)) {
+      animClass = 'anim-rest';
+      msg = '少し高めの数値だね。ゆっくり休んで、気になるときは先生に見せてね。';
+    } else if (latestBp && (latestBp.high >= 135 || latestBp.low >= 85)) {
+      animClass = 'anim-breathe';
+      msg = 'ちょっと頑張りすぎかも？いっしょに深呼吸しよう〜。';
+    }
+
+    visual.innerHTML = `<div class="${animClass}">${pInfo.getSvg(mood)}</div>`;
+    speech.textContent = msg;
+  }
+
+  // 受診日メモ（ホーム表示）
+  function renderHomeVisit() {
+    const visit = load(KEYS.VISIT, null);
+    const mainEl = document.getElementById('homeVisitMain');
+    const subEl = document.getElementById('homeVisitSub');
+    if (!visit || !visit.date) {
+      mainEl.textContent = 'まだ とうろくされていません';
+      subEl.textContent = 'タップして 次の日を いれられます';
+      subEl.style.color = '#888';
+      return;
+    }
+
+    const parts = visit.date.split('-');
+    const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const now = new Date();
+    const todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target - todayZero) / (1000 * 60 * 60 * 24));
+    const weekNames = ['日','月','火','水','木','金','土'];
+
+    mainEl.textContent = `${Number(parts[1])}月${Number(parts[2])}日（${weekNames[target.getDay()]}） ${visit.hospital || ''}`;
+    if (diffDays === 0) {
+      subEl.textContent = 'きょう受診日です！';
+      subEl.style.color = '#c01c28';
+    } else if (diffDays === 1) {
+      subEl.textContent = 'あしたです！';
+      subEl.style.color = '#d96b43';
+    } else if (diffDays > 1) {
+      subEl.textContent = `あと ${diffDays}日`;
+      subEl.style.color = '#2e7d5b';
+    } else {
+      subEl.textContent = '受診が終わったら「変更」で次の日を入れてね';
+      subEl.style.color = '#888';
+    }
+  }
+
+  // 受診日メモ（設定画面）
+  function renderVisitScreen() {
+    const visit = load(KEYS.VISIT, null);
+    const hospitals = load(KEYS.HOSPITALS, []);
+    const dateInput = document.getElementById('visitDate');
+    const sel = document.getElementById('hospitalSelect');
+    const newInput = document.getElementById('newHospitalName');
+    const msg = document.getElementById('visitMsg');
+    msg.textContent = '';
+
+    dateInput.value = (visit && visit.date) ? visit.date : dateKey(0);
+    newInput.value = '';
+
+    sel.innerHTML = '';
+    hospitals.forEach(h => {
+      const opt = document.createElement('option');
+      opt.value = h;
+      opt.textContent = h;
+      sel.appendChild(opt);
+    });
+    const addOpt = document.createElement('option');
+    addOpt.value = '__NEW__';
+    addOpt.textContent = '＋ あたらしい病院を入力する';
+    sel.appendChild(addOpt);
+
+    if (visit && visit.hospital && hospitals.includes(visit.hospital)) {
+      sel.value = visit.hospital;
+    } else {
+      sel.value = '__NEW__';
+    }
+    onHospitalSelectChange();
+  }
+
+  function onHospitalSelectChange() {
+    const sel = document.getElementById('hospitalSelect');
+    const box = document.getElementById('newHospitalBox');
+    box.style.display = (sel.value === '__NEW__') ? 'block' : 'none';
+  }
+
+  function saveVisit() {
+    const dateVal = document.getElementById('visitDate').value;
+    const selVal = document.getElementById('hospitalSelect').value;
+    const newName = document.getElementById('newHospitalName').value.trim();
+    const msg = document.getElementById('visitMsg');
+
+    if (!dateVal) {
+      msg.style.color = '#c01c28';
+      msg.textContent = '受診する日をえらんでください';
+      return;
+    }
+
+    let hospitalName = selVal;
+    if (selVal === '__NEW__') {
+      if (!newName) {
+        msg.style.color = '#c01c28';
+        msg.textContent = 'あたらしい病院の名前を入れてください';
+        return;
+      }
+      hospitalName = newName;
+      const hospitals = load(KEYS.HOSPITALS, []);
+      if (!hospitals.includes(hospitalName)) {
+        hospitals.push(hospitalName);
+        save(KEYS.HOSPITALS, hospitals);
+      }
+    }
+
+    save(KEYS.VISIT, { date: dateVal, hospital: hospitalName });
+    renderVisitScreen();
+    msg.style.color = '#2e7d5b';
+    msg.textContent = '受診日を保存しました！';
+  }
+
+  function clearVisit() {
+    if (confirm('表示されている受診日を消しますか？（登録した病院名のリストは残ります）')) {
+      localStorage.removeItem(KEYS.VISIT);
+      renderVisitScreen();
+      const msg = document.getElementById('visitMsg');
+      msg.style.color = '#555';
+      msg.textContent = '受診日の表示を消しました';
+    }
+  }
+
+  function setCondition(c) {
+    const logs = load(KEYS.LOG, {});
+    const tk = dateKey(0);
+    if (logs[tk] && logs[tk].cond) return;
+
+    if (!logs[tk]) logs[tk] = {};
+    logs[tk].cond = c;
+    save(KEYS.LOG, logs);
+
+    const streak = getCondStreak(logs);
+    const milestone = MILESTONES[streak];
+
+    const pet = load(KEYS.PET, null);
+    if (!pet) {
+      document.getElementById('condCard').style.display = 'none';
+      const visual = document.getElementById('petVisual');
+      visual.innerHTML = `<div class="anim-hatching">${EGG_SVG}</div>`;
+      document.getElementById('petSpeech').textContent = 'あっ！うまれそう…！';
+      setTimeout(() => {
+        const ids = Object.keys(PETS);
+        const picked = ids[Math.floor(Math.random() * ids.length)];
+        save(KEYS.PET, { id: picked });
+        renderHome();
+        if (milestone) {
+          launchFireworks(milestone.title, milestone.sub, 10);
+        } else {
+          launchFireworks('🥚 たまごから誕生！', `${PETS[picked].name} がなかまになったよ！`, 5);
+        }
+      }, 850);
+    } else {
+      renderHome();
+      if (milestone) {
+        launchFireworks(milestone.title, milestone.sub, 10);
+      }
+    }
+  }
+
+  function toggleMed(slot) {
+    const logs = load(KEYS.LOG, {});
+    const tk = dateKey(0);
+    if (logs[tk] && logs[tk].med && logs[tk].med[slot]) return;
+
+    if (!logs[tk]) logs[tk] = {};
+    if (!logs[tk].med) logs[tk].med = {};
+    logs[tk].med[slot] = true;
+    save(KEYS.LOG, logs);
+    renderHome();
+    document.getElementById('petSpeech').textContent = 'お薬バッチリ！自分の体を大事にしてて素敵だね。';
+  }
+
+  // LINEで報告
+  function shareToLine() {
+    const now = new Date();
+    const weekNames = ['日','月','火','水','木','金','土'];
+    const dateStr = `${now.getMonth() + 1}月${now.getDate()}日（${weekNames[now.getDay()]}）`;
+    const logs = load(KEYS.LOG, {});
+    const today = logs[dateKey(0)] || {};
+    const mode = load(KEYS.MODE, null);
+
+    const condMap = { good: '元気', ok: 'ふつう', tired: 'だるい' };
+    const condText = condMap[today.cond] || 'まだ入力していません';
+
+    const formatBp = (bp) => {
+      if (!bp) return null;
+      return `${bp.high}/${bp.low}` + (bp.pulse ? `（脈${bp.pulse}）` : '');
+    };
+    const bpParts = [];
+    if (today.bp && today.bp.morning) bpParts.push(`あさ ${formatBp(today.bp.morning)}`);
+    if (today.bp && today.bp.night) bpParts.push(`よる ${formatBp(today.bp.night)}`);
+    const bpText = bpParts.length > 0 ? bpParts.join(' / ') : 'まだ入力していません';
+
+    const lines = [
+      `【今日の健康ノート】${dateStr}`,
+      `体調：${condText}`
+    ];
+    if (mode === 'yes') {
+      const medM = today.med && today.med.morning ? '✓' : '未';
+      const medN = today.med && today.med.night ? '✓' : '未';
+      lines.push(`おくすり：あさ${medM} / よる${medN}`);
+    }
+    lines.push(`血圧：${bpText}`);
+
+    if (mode === 'yes') {
+      const visit = load(KEYS.VISIT, null);
+      if (visit && visit.date) {
+        const parts = visit.date.split('-');
+        const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffDays = Math.round((target - todayZero) / (1000 * 60 * 60 * 24));
+        if (diffDays >= 0) {
+          const vDate = `${Number(parts[1])}月${Number(parts[2])}日（${weekNames[target.getDay()]}）`;
+          lines.push(`つぎの病院：${vDate}${visit.hospital ? ' ' + visit.hospital : ''}`);
+        }
+      }
+    }
+
+    lines.push('今日も自分のペースで過ごせています！');
+
+    location.href = `https://line.me/R/msg/text/?${encodeURIComponent(lines.join('\n'))}`;
+  }
+
+  // 血圧・脈拍（3桁固定・自動移行）
+  function setBpSlot(slot) {
+    bpSlot = slot;
+    document.getElementById('slot-morning').classList.toggle('active', slot === 'morning');
+    document.getElementById('slot-night').classList.toggle('active', slot === 'night');
+  }
+  function focusField(f) {
+    bpField = f;
+    ['high','low','pulse'].forEach(k => {
+      document.getElementById('box-' + k).classList.toggle('focused', k === f);
+    });
+  }
+  function updateBpDisplay() {
+    ['high','low','pulse'].forEach(k => {
+      const v = bpInput[k].padEnd(3, '_');
+      document.getElementById('val-' + k).textContent = v;
+    });
+  }
+  function pressKey(num) {
+    if (bpInput[bpField].length < 3) {
+      bpInput[bpField] += num;
+      updateBpDisplay();
+      if (bpInput[bpField].length === 3) {
+        if (bpField === 'high') focusField('low');
+        else if (bpField === 'low') focusField('pulse');
+      }
+    }
+  }
+  function backspace() {
+    if (bpInput[bpField].length > 0) {
+      bpInput[bpField] = bpInput[bpField].slice(0, -1);
+      updateBpDisplay();
+    } else {
+      if (bpField === 'pulse') focusField('low');
+      else if (bpField === 'low') focusField('high');
+    }
+  }
+  function saveBP() {
+    const msg = document.getElementById('bpMsg');
+    if (!bpInput.high || !bpInput.low) {
+      msg.textContent = '「上」と「下」の数字を入れてください';
+      return;
+    }
+    const h = Number(bpInput.high);
+    const l = Number(bpInput.low);
+    const p = bpInput.pulse ? Number(bpInput.pulse) : null;
+
+    const logs = load(KEYS.LOG, {});
+    const tk = dateKey(0);
+    if (!logs[tk]) logs[tk] = {};
+    if (!logs[tk].bp) logs[tk].bp = {};
+    logs[tk].bp[bpSlot] = { high: h, low: l, pulse: p };
+    save(KEYS.LOG, logs);
+
+    bpInput = { high: '', low: '', pulse: '' };
+    updateBpDisplay();
+    focusField('high');
+    msg.textContent = `きろくしました！（上${h} / 下${l}${p ? ' / 脈'+p : ''}）`;
+    renderBpTable();
+  }
+  function renderBpTable() {
+    const logs = load(KEYS.LOG, {});
+    const tbody = document.getElementById('bpTableBody');
+    tbody.innerHTML = '';
+    const emoMap = { good: '😊', ok: '😐', tired: '😣' };
+    const weekNames = ['日','月','火','水','木','金','土'];
+    let hs = [], ls = [], ps = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const k = dateKey(-i);
+      const d = logs[k] || {};
+      const m = d.bp && d.bp.morning;
+      const n = d.bp && d.bp.night;
+      if (m) {
+        hs.push(m.high); ls.push(m.low);
+        if (m.pulse) ps.push(m.pulse);
+      }
+      if (n) {
+        hs.push(n.high); ls.push(n.low);
+        if (n.pulse) ps.push(n.pulse);
+      }
+
+      const formatCell = (bp) => {
+        if (!bp) return 'ー';
+        return `${bp.high}/${bp.low}` +
+          (bp.pulse ? `<br><span style="font-size:0.82rem; color:#555;">脈 ${bp.pulse}</span>` : '');
+      };
+
+      const parts = k.split('-');
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const dayOfWeek = dt.getDay();
+      let dateClass = 'date-cell';
+      if (dayOfWeek === 0 || HOLIDAYS[k]) dateClass += ' date-sun';
+      else if (dayOfWeek === 6) dateClass += ' date-sat';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="${dateClass}">${Number(parts[1])}/${Number(parts[2])}（${weekNames[dayOfWeek]}）</td>
+        <td>${emoMap[d.cond] || 'ー'}</td>
+        <td>${formatCell(m)}</td>
+        <td>${formatCell(n)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    const avgBox = document.getElementById('bpAvg');
+    if (hs.length > 0) {
+      const ah = Math.round(hs.reduce((a,b)=>a+b,0)/hs.length);
+      const al = Math.round(ls.reduce((a,b)=>a+b,0)/ls.length);
+      const pulseAvgText = ps.length > 0
+        ? ` / 脈拍 ${Math.round(ps.reduce((a,b)=>a+b,0)/ps.length)}`
+        : '';
+      avgBox.textContent = `7日間の平均：上 ${ah} / 下 ${al}${pulseAvgText}`;
+    } else {
+      avgBox.textContent = 'まだ記録がありません';
+    }
+  }
+
+  // 緊急連絡先（3枠・ハイフン先入れ・自動移動・発信）
+  function renderEmg() {
+    const list = load(KEYS.EMG, [{},{},{}]);
+    const container = document.getElementById('emgList');
+    container.innerHTML = '';
+
+    for (let i = 0; i < 3; i++) {
+      const item = list[i] || {};
+      const fullNum = [item.p1, item.p2, item.p3].filter(Boolean).join('');
+      const div = document.createElement('div');
+      div.className = 'emg-card';
+
+      const opts = EMG_TYPES.map(t => `<option value="${t}" ${item.type===t?'selected':''}>${t}</option>`).join('');
+
+      div.innerHTML = `
+        <div class="emg-header">
+          <span>れんらくさき ${i+1}</span>
+        </div>
+        <select id="emg-type-${i}">${opts}</select>
+        <input type="text" id="emg-name-${i}" placeholder="お名前・施設名（例：太郎、〇〇病院）" value="${item.name || ''}">
+        <div class="phone-row">
+          <input type="tel" id="emg-p1-${i}" maxlength="3" placeholder="098" value="${item.p1 || ''}" oninput="autoNext(this, 'emg-p2-${i}', 3)">
+          <span class="hyph">－</span>
+          <input type="tel" id="emg-p2-${i}" maxlength="4" placeholder="1234" value="${item.p2 || ''}" oninput="autoNext(this, 'emg-p3-${i}', 4)">
+          <span class="hyph">－</span>
+          <input type="tel" id="emg-p3-${i}" maxlength="4" placeholder="5678" value="${item.p3 || ''}" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+        </div>
+        <button class="save-mini" onclick="saveEmg(${i})">この連絡先を保存する</button>
+        ${fullNum.length >= 9 ? `<a class="call-btn" href="tel:${fullNum}">📞 ${item.name || item.type || '相手'}に電話をかける</a>` : ''}
+      `;
+      container.appendChild(div);
+    }
+  }
+  function autoNext(el, nextId, len) {
+    el.value = el.value.replace(/[^0-9]/g, '');
+    if (el.value.length >= len) {
+      document.getElementById(nextId).focus();
+    }
+  }
+  function saveEmg(idx) {
+    const list = load(KEYS.EMG, [{},{},{}]);
+    list[idx] = {
+      type: document.getElementById(`emg-type-${idx}`).value,
+      name: document.getElementById(`emg-name-${idx}`).value.trim(),
+      p1: document.getElementById(`emg-p1-${idx}`).value.trim(),
+      p2: document.getElementById(`emg-p2-${idx}`).value.trim(),
+      p3: document.getElementById(`emg-p3-${idx}`).value.trim()
+    };
+    save(KEYS.EMG, list);
+    renderEmg();
+  }
+
+  // 全データリセット
+  function resetAllData() {
+    if (confirm('記録やキャラクターをすべて消して、最初からやり直しますか？')) {
+      localStorage.removeItem(KEYS.PET);
+      localStorage.removeItem(KEYS.LOG);
+      localStorage.removeItem(KEYS.EMG);
+      localStorage.removeItem(KEYS.VISIT);
+      localStorage.removeItem(KEYS.HOSPITALS);
+      localStorage.removeItem(KEYS.MODE);
+      bpInput = { high: '', low: '', pulse: '' };
+      updateBpDisplay();
+      focusField('high');
+      document.getElementById('bpMsg').textContent = '';
+      openScreen('homeScreen');
+    }
+  }
+
+  renderDateBanner();
+  renderHome();
+</script>
+</body>
+</html>
